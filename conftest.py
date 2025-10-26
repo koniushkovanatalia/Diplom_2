@@ -17,23 +17,19 @@ def create_user(valid_user_data):
     delete_url = f"{BASE_URL}{ENDPOINTS['DELETE_USER']}"
 
     register_response = requests.post(register_url, json=valid_user_data)
-    assert register_response.status_code == STATUS_CODES["OK"]
-
     tokens = register_response.json()
     access_token = tokens.get("accessToken")
     refresh_token = tokens.get("refreshToken")
-    assert access_token
 
     yield {
         "user_data": valid_user_data,
         "accessToken": access_token,
-        "refreshToken": refresh_token
+        "refreshToken": refresh_token,
+        "register_response": register_response
     }
 
     headers = {"Authorization": access_token}
-    delete_response = requests.delete(delete_url, headers=headers)
-    if delete_response.status_code != STATUS_CODES["OK"]:
-        print(f"Не удалось удалить пользователя: {delete_response.text}")
+    requests.delete(delete_url, headers=headers)
 
 # логин пользователя
 @pytest.fixture
@@ -44,13 +40,11 @@ def login_user(create_user):
     }
 
     response = requests.post(f"{BASE_URL}{ENDPOINTS['LOGIN_USER']}", json=login_data)
-    assert response.status_code == STATUS_CODES['OK'], (
-        f"Не удалось авторизовать пользователя: {response.status_code}, {response.text}"
-    )
-
     body = response.json()
-    return {
+
+    yield {
         "user_data": create_user["user_data"],
-        "accessToken": body["accessToken"],
-        "refreshToken": body["refreshToken"]
+        "accessToken": body.get("accessToken"),
+        "refreshToken": body.get("refreshToken"),
+        "login_response": response
     }

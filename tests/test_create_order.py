@@ -2,6 +2,7 @@ import pytest
 import requests
 import allure
 from data import BASE_URL, ENDPOINTS, STATUS_CODES
+from helpers import get_first_n_ingredient_ids, get_all_ingredient_ids
 
 class TestsCreateOrder:
 
@@ -10,7 +11,7 @@ class TestsCreateOrder:
         with allure.step("Получаем список ингредиентов"):
             ingredients_response = requests.get(f"{BASE_URL}{ENDPOINTS['INGREDIENTS']}")
             ingredients_data = ingredients_response.json()
-            ingredient_ids = [item["_id"] for item in ingredients_data["data"][:2]]
+            ingredient_ids = get_first_n_ingredient_ids(ingredients_data, n=2)
 
         with allure.step("Создаем заказ с токеном"):
             headers = {"Authorization": create_user["accessToken"]}
@@ -35,7 +36,7 @@ class TestsCreateOrder:
         with allure.step("Получаем список ингредиентов"):
             ingredients_response = requests.get(f"{BASE_URL}{ENDPOINTS['INGREDIENTS']}")
             ingredients_data = ingredients_response.json()
-            ingredient_ids = [item["_id"] for item in ingredients_data["data"][:2]]
+            ingredient_ids = get_first_n_ingredient_ids(ingredients_data, n=2)
 
         with allure.step("Создаем заказ без токена"):
             response = requests.post(
@@ -57,7 +58,7 @@ class TestsCreateOrder:
             assert response.status_code == STATUS_CODES["OK"], (
                 f"Ожидалось {STATUS_CODES['OK']}, получено {response.status_code}"
             )
-            ingredients = [item["_id"] for item in response.json()["data"]]
+            ingredients = get_all_ingredient_ids(response.json())
             assert ingredients, "Список ингредиентов пуст"
 
         with allure.step("Создаем заказ с валидными ингредиентами"):
